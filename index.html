@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | Pelaporan Sampah Hebat</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+
+    <style>
+        :root { --primary-color: #2c3e50; --accent-color: #27ae60; }
+        body { font-family: 'Inter', sans-serif; background-color: #f8f9fa; color: #333; }
+        
+        /* Login Style */
+        #login-section { height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #2c3e50, #000000); }
+        .login-card { background: white; padding: 2.5rem; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); width: 100%; max-width: 400px; }
+
+        /* Dashboard Style */
+        .sidebar { background: var(--primary-color); min-height: 100vh; color: white; padding-top: 20px; }
+        .nav-link { color: rgba(255,255,255,0.7); margin: 5px 15px; border-radius: 8px; }
+        .nav-link:hover, .nav-link.active { background: var(--accent-color); color: white; }
+        .stat-card { border: none; border-radius: 12px; transition: transform 0.3s; }
+        .stat-card:hover { transform: translateY(-5px); }
+        .badge-status { font-size: 0.8rem; padding: 0.5em 1em; border-radius: 20px; }
+        
+        /* Map Preview */
+        #map-container { height: 300px; width: 100%; border-radius: 10px; background: #eee; display: flex; align-items: center; justify-content: center; }
+        .img-preview { max-width: 100%; border-radius: 8px; border: 1px solid #ddd; cursor: pointer; }
+        
+        #main-content { display: none; }
+    </style>
+</head>
+<body>
+
+    <section id="login-section">
+        <div class="login-card text-center">
+            <h3 class="fw-bold mb-3">Admin Login</h3>
+            <p class="text-muted mb-4">Pelaporan Sampah Hebat</p>
+            <div class="mb-3 text-start">
+                <label class="form-label small fw-bold">Email Admin</label>
+                <input type="email" id="login-email" class="form-control" placeholder="admin@pemerintah.go.id">
+            </div>
+            <div class="mb-4 text-start">
+                <label class="form-label small fw-bold">Password</label>
+                <input type="password" id="login-password" class="form-control" placeholder="••••••••">
+            </div>
+            <button onclick="handleLogin()" id="btn-login" class="btn btn-success w-100 fw-bold py-2">Masuk Ke Dashboard</button>
+        </div>
+    </section>
+
+    <section id="main-content">
+        <div class="container-fluid">
+            <div class="row">
+                <div class="col-md-2 sidebar d-none d-md-block px-0 shadow">
+                    <div class="text-center mb-4">
+                        <i class="bi bi-trash3-fill fs-1 text-success"></i>
+                        <h6 class="mt-2 fw-bold">PANEL ADMIN NOCH</h6>
+                        <h6 class="mt-2 fw-bold">Pelaporan Sampah Hebat</h6>
+                    </div>
+                    <nav class="nav flex-column">
+                        <a class="nav-link active" href="#" onclick="showPage('dashboard')"><i class="bi bi-speedometer2 me-2"></i> Dashboard</a>
+                        <a class="nav-link" href="#" onclick="showPage('reports')"><i class="bi bi-file-earmark-text me-2"></i> Daftar Laporan Sampah</a>
+                        <hr class="mx-3">
+                        <a class="nav-link text-danger" href="#" onclick="handleLogout()"><i class="bi bi-box-arrow-left me-2"></i> Keluar</a>
+                    </nav>
+                </div>
+
+                <div class="col-md-10 p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h4 id="page-title" class="fw-bold">Dashboard Ringkasan</h4>
+                        <div class="small text-muted" id="user-display">Admin: -</div>
+                    </div>
+
+                    <div id="page-dashboard">
+                        <div class="row g-3 mb-4">
+                            <div class="col">
+                                <div class="card stat-card bg-primary text-white p-3">
+                                    <small>Total Laporan</small>
+                                    <h2 id="stat-total" class="fw-bold">0</h2>
+                                </div>
+                            </div>
+                            <div class="col">
+                                <div class="card stat-card bg-warning text-dark p-3">
+                                    <small>Menunggu</small>
+                                    <h2 id="stat-waiting" class="fw-bold">0</h2>
+                                </div>
+                            </div>
+                            <div class="col">
+                                <div class="card stat-card bg-info text-white p-3">
+                                    <small>Diproses</small>
+                                    <h2 id="stat-process" class="fw-bold">0</h2>
+                                </div>
+                            </div>
+                            <div class="col">
+                                <div class="card stat-card bg-success text-white p-3">
+                                    <small>Selesai</small>
+                                    <h2 id="stat-done" class="fw-bold">0</h2>
+                                </div>
+                            </div>
+                            <div class="col">
+                                <div class="card stat-card bg-danger text-white p-3">
+                                    <small>Ditolak</small>
+                                    <h2 id="stat-rejected" class="fw-bold">0</h2>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="page-reports" style="display: none;">
+                        <div class="card border-0 shadow-sm">
+                            <div class="card-body p-0">
+                                <div class="table-responsive">
+                                    <table class="table table-hover align-middle mb-0">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th class="ps-3">Nama Pelapor</th>
+                                                <th>Alamat</th>
+                                                <th>Status</th>
+                                                <th>Tanggal</th>
+                                                <th class="text-center">Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="table-laporan">
+                                            </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="modal fade" id="detailModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title fw-bold">Detail Laporan</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label class="small text-muted d-block">Foto Sampah</label>
+                            <img id="detail-foto" src="" class="img-preview mb-3" alt="Foto Sampah">
+                            <div id="map-container">
+                                <a id="btn-gmaps" target="_blank" class="btn btn-outline-dark btn-sm">
+                                    <i class="bi bi-geo-alt-fill text-danger"></i> Lihat di Google Maps
+                                </a>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <table class="table table-sm table-borderless">
+                                <tr><td><small class="text-muted">Pelapor</small><br><strong id="detail-nama">-</strong></td></tr>
+                                <tr><td><small class="text-muted">Kontak</small><br><strong id="detail-nohp">-</strong></td></tr>
+                                <tr><td><small class="text-muted">Alamat</small><br><strong id="detail-alamat">-</strong></td></tr>
+                                <tr><td><small class="text-muted">Deskripsi</small><br><p id="detail-deskripsi" class="small">-</p></td></tr>
+                            </table>
+                            <hr>
+                            <label class="form-label fw-bold small">Update Status Laporan</label>
+                            <select id="update-status-select" class="form-select mb-3">
+                                <option value="Menunggu">Menunggu</option>
+                                <option value="Diproses">Diproses</option>
+                                <option value="Selesai">Selesai</option>
+                                <option value="Ditolak">Ditolak</option>
+                            </select>
+                            <input type="hidden" id="current-id-laporan">
+                            <button onclick="updateStatusLaporan()" class="btn btn-success w-100">Simpan Perubahan Status</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getFirestore, collection, onSnapshot, doc, updateDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        // === KONFIGURASI FIREBASE ===
+        const firebaseConfig = {
+            apiKey: "AIzaSyAAKfEJit8PUVYwE-lzjbR40zJ2xWMGbUI",
+            authDomain: "pelaporan-sampah-hebat.firebaseapp.com",
+            databaseURL: "https://pelaporan-sampah-hebat-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "pelaporan-sampah-hebat",
+            storageBucket: "pelaporan-sampah-hebat.firebasestorage.app",
+            messagingSenderId: "605744213840",
+            appId: "1:605744213840:web:60b83a16e75e1e80ce8655",
+            measurementId: "G-HYS6BZ8DJ8"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let allReports = [];
+
+        window.handleLogin = async () => {
+            const email = document.getElementById('login-email').value;
+            const pass = document.getElementById('login-password').value;
+            const btn = document.getElementById('btn-login');
+            
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Loading...';
+            try {
+                await signInWithEmailAndPassword(auth, email, pass);
+            } catch (e) {
+                alert("Login Gagal: " + e.message);
+                btn.innerHTML = 'Masuk Ke Dashboard';
+            }
+        };
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                document.getElementById('login-section').style.display = 'none';
+                document.getElementById('main-content').style.display = 'block';
+                document.getElementById('user-display').innerText = "Admin: " + user.email;
+                fetchLaporan();
+            } else {
+                document.getElementById('login-section').style.display = 'flex';
+                document.getElementById('main-content').style.display = 'none';
+            }
+        });
+
+        window.handleLogout = () => signOut(auth);
+
+        function fetchLaporan() {
+            const q = query(collection(db, "laporan"), orderBy("createdAt", "desc"));
+            onSnapshot(q, (snapshot) => {
+                allReports = [];
+                const tbody = document.getElementById('table-laporan');
+                tbody.innerHTML = "";
+                
+                let stats = { total: 0, waiting: 0, process: 0, done: 0, rejected: 0 };
+
+                snapshot.forEach((doc) => {
+                    const data = doc.data();
+                    allReports.push(data);
+                    stats.total++;
+                    if(data.status === "Menunggu") stats.waiting++;
+                    if(data.status === "Diproses") stats.process++;
+                    if(data.status === "Selesai") stats.done++;
+                    if(data.status === "Ditolak") stats.rejected++;
+
+                    const date = data.createdAt ? new Date(data.createdAt).toLocaleDateString('id-ID') : '-';
+                    
+                    // Logika warna Badge
+                    let badgeClass = "bg-warning text-dark"; // Default Menunggu
+                    if(data.status === "Selesai") badgeClass = "bg-success";
+                    if(data.status === "Diproses") badgeClass = "bg-info";
+                    if(data.status === "Ditolak") badgeClass = "bg-danger";
+
+                    tbody.innerHTML += `
+                        <tr>
+                            <td class="ps-3 fw-bold">${data.nama}</td>
+                            <td class="small text-muted">${data.alamat.substring(0,30)}...</td>
+                            <td><span class="badge badge-status ${badgeClass}">${data.status}</span></td>
+                            <td>${date}</td>
+                            <td class="text-center">
+                                <button onclick="showDetail('${data.id}')" class="btn btn-sm btn-outline-primary">Detail</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+
+                document.getElementById('stat-total').innerText = stats.total;
+                document.getElementById('stat-waiting').innerText = stats.waiting;
+                document.getElementById('stat-process').innerText = stats.process;
+                document.getElementById('stat-done').innerText = stats.done;
+                document.getElementById('stat-rejected').innerText = stats.rejected;
+            });
+        }
+
+        window.showDetail = (id) => {
+            const item = allReports.find(r => r.id === id);
+            if(!item) return;
+
+            document.getElementById('current-id-laporan').value = item.id;
+            document.getElementById('detail-nama').innerText = item.nama;
+            document.getElementById('detail-nohp').innerText = item.noHp;
+            document.getElementById('detail-alamat').innerText = item.alamat;
+            document.getElementById('detail-deskripsi').innerText = item.deskripsi;
+            document.getElementById('update-status-select').value = item.status;
+            document.getElementById('detail-foto').src = "data:image/jpeg;base64," + item.fotoUrl;
+            document.getElementById('btn-gmaps').href = `https://www.google.com/maps?q=${item.latitude},${item.longitude}`;
+
+            const modal = new bootstrap.Modal(document.getElementById('detailModal'));
+            modal.show();
+        };
+
+        window.updateStatusLaporan = async () => {
+            const id = document.getElementById('current-id-laporan').value;
+            const newStatus = document.getElementById('update-status-select').value;
+            
+            try {
+                const docRef = doc(db, "laporan", id);
+                await updateDoc(docRef, { status: newStatus });
+                bootstrap.Modal.getInstance(document.getElementById('detailModal')).hide();
+                alert("Status berhasil diperbarui!");
+            } catch (e) {
+                alert("Gagal update: " + e.message);
+            }
+        };
+
+        window.showPage = (page) => {
+            document.getElementById('page-dashboard').style.display = page === 'dashboard' ? 'block' : 'none';
+            document.getElementById('page-reports').style.display = page === 'reports' ? 'block' : 'none';
+            document.getElementById('page-title').innerText = page === 'dashboard' ? 'Dashboard Ringkasan' : 'Daftar Laporan Masyarakat';
+            
+            document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active'));
+            if(event) event.target.classList.add('active');
+        };
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
